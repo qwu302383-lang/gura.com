@@ -20,6 +20,33 @@ const historySearchClearBtn = document.querySelector('#historySearchClearBtn');
 const sessionLabel = document.querySelector('#sessionLabel');
 const sessionTitle = document.querySelector('#sessionTitle');
 
+// 側邊欄與抽屜控制項 (提前至頂部聲明，避免 TDZ 引用錯誤)
+const mainSidebar = document.querySelector('#mainSidebar');
+const sidebarCollapseBtn = document.querySelector('#sidebarCollapseBtn');
+const mobileMenuBtn = document.querySelector('#mobileMenuBtn');
+const sidebarBackdrop = document.querySelector('#sidebarBackdrop');
+const mobileSidebarCloseBtn = document.querySelector('#mobileSidebarCloseBtn');
+const searchChatToggleBtn = document.querySelector('#searchChatToggleBtn');
+const mediaLibraryBtn = document.querySelector('#mediaLibraryBtn');
+const sidebarUserProfile = document.querySelector('#sidebarUserProfile');
+const sidebarSettingsBtn = document.querySelector('#sidebarSettingsBtn');
+
+function openMobileSidebar() {
+  const sb = mainSidebar || document.querySelector('#mainSidebar');
+  const bd = sidebarBackdrop || document.querySelector('#sidebarBackdrop');
+  if (sb) sb.classList.add('mobile-open');
+  if (bd) bd.style.display = 'block';
+  if (document.body) document.body.classList.add('sidebar-open-locked');
+}
+
+function closeMobileSidebar() {
+  const sb = mainSidebar || document.querySelector('#mainSidebar');
+  const bd = sidebarBackdrop || document.querySelector('#sidebarBackdrop');
+  if (sb) sb.classList.remove('mobile-open');
+  if (bd) bd.style.display = 'none';
+  if (document.body) document.body.classList.remove('sidebar-open-locked');
+}
+
 // 語音、網頁製作與拓展工具列元素
 const voiceInputBtn = document.querySelector('#voiceInputBtn');
 const voiceInputStatus = document.querySelector('#voiceInputStatus');
@@ -1851,13 +1878,17 @@ if (input) {
   });
 }
 
-// 初始化：啟動時過濾紀錄並直接開啟全新對話
-purgeEngineeringRecordsIfNeed();
-updateAuthUI();
-updateAutoSpeakUI();
-updateWebSearchUI();
-updateWebBuilderUI();
-startNewSession(true);
+// 初始化：啟動時過濾紀錄並直接開啟全新對話 (防護執行)
+try {
+  purgeEngineeringRecordsIfNeed();
+  updateAuthUI();
+  updateAutoSpeakUI();
+  updateWebSearchUI();
+  updateWebBuilderUI();
+  startNewSession(true);
+} catch (e) {
+  console.warn('Initial session bootstrap warning:', e);
+}
 
 // 語音輸入按鈕監聽
 if (voiceInputBtn) {
@@ -2186,37 +2217,8 @@ if (todoMinimizeBtn && todoCard && todoToggleBtn) {
 renderTodoList();
 
 // ==========================================
-// 8. Gura 風格側邊欄互動 (折疊、筆記本、搜尋聚焦)
+// 8. Gura 側邊欄交互事件監聽 (摺疊、歷史、搜尋與登入)
 // ==========================================
-const mainSidebar = document.querySelector('#mainSidebar');
-const sidebarCollapseBtn = document.querySelector('#sidebarCollapseBtn');
-const mobileMenuBtn = document.querySelector('#mobileMenuBtn');
-const sidebarBackdrop = document.querySelector('#sidebarBackdrop');
-const mobileSidebarCloseBtn = document.querySelector('#mobileSidebarCloseBtn');
-const searchChatToggleBtn = document.querySelector('#searchChatToggleBtn');
-const mediaLibraryBtn = document.querySelector('#mediaLibraryBtn');
-const sidebarUserProfile = document.querySelector('#sidebarUserProfile');
-const sidebarSettingsBtn = document.querySelector('#sidebarSettingsBtn');
-
-function openMobileSidebar() {
-  if (mainSidebar) {
-    mainSidebar.classList.add('mobile-open');
-  }
-  if (sidebarBackdrop) {
-    sidebarBackdrop.style.display = 'block';
-  }
-  document.body.classList.add('sidebar-open-locked');
-}
-
-function closeMobileSidebar() {
-  if (mainSidebar) {
-    mainSidebar.classList.remove('mobile-open');
-  }
-  if (sidebarBackdrop) {
-    sidebarBackdrop.style.display = 'none';
-  }
-  document.body.classList.remove('sidebar-open-locked');
-}
 
 if (mobileMenuBtn) {
   mobileMenuBtn.addEventListener('click', () => {
@@ -5248,9 +5250,21 @@ function initWebBuilder() {
 
 // 頁面載入完成後統一初始化提問日曆、網頁工坊；每次進入首頁均直接開始新對話
 function initAppFull() {
-  initQuestionCalendar();
-  initWebBuilder();
-  startNewSession(true);
+  try {
+    initQuestionCalendar();
+  } catch (e) {
+    console.warn('initQuestionCalendar warning:', e);
+  }
+  try {
+    initWebBuilder();
+  } catch (e) {
+    console.warn('initWebBuilder warning:', e);
+  }
+  try {
+    startNewSession(true);
+  } catch (e) {
+    console.warn('startNewSession warning:', e);
+  }
 }
 
 if (document.readyState === 'loading') {

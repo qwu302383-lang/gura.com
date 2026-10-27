@@ -1633,7 +1633,7 @@ button { cursor: pointer; }
 /* 手機版適配 */
 @media (max-width: 768px) {
   .todo-widget {
-    bottom: 12px;
+    bottom: calc(130px + var(--safe-bottom));
     right: 12px;
   }
   .todo-card {
