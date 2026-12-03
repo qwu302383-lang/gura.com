@@ -1,5 +1,6 @@
 import os
-from flask import Flask
+from flask import Flask, jsonify, request
+from werkzeug.exceptions import HTTPException
 from backend.config import FRONTEND_STATIC_DIR, FRONTEND_TEMPLATE_DIR
 from backend.routes import chat_bp, collab_bp, main_bp, system_bp
 
@@ -17,6 +18,15 @@ def create_app():
     app.register_blueprint(chat_bp)
     app.register_blueprint(collab_bp)
     app.register_blueprint(system_bp)
+
+    @app.errorhandler(Exception)
+    def handle_api_exception(error):
+        if request.path.startswith("/api/"):
+            code = error.code if isinstance(error, HTTPException) else 500
+            return jsonify({"error": f"伺服器內部錯誤 ({code}): {error}"}), code
+        if isinstance(error, HTTPException):
+            return error
+        return jsonify({"error": str(error)}), 500
 
     return app
 

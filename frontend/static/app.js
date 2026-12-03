@@ -6,6 +6,20 @@ var voiceController = null;
 var questionCalendarController = null;
 var webBuilderController = null;
 
+// 安全解析 API 回應（避免伺服器/代理超時回傳 HTML 時出現 Unexpected token '<'）
+async function parseApiJson(response) {
+  const rawText = await response.text();
+  try {
+    return JSON.parse(rawText);
+  } catch (e) {
+    const trimmed = (rawText || '').trim();
+    if (trimmed.startsWith('<')) {
+      throw new Error(`伺服器連線逾時或暫時無回應（HTTP ${response.status}），請稍後再試一次。`);
+    }
+    throw new Error(`伺服器回傳格式異常（HTTP ${response.status}）：${trimmed.slice(0, 80)}`);
+  }
+}
+
 // DOM 元素選取
 const form = document.querySelector('#chatForm');
 const input = document.querySelector('#promptInput');
@@ -1769,7 +1783,7 @@ function addMessage(role, text, siteUrl, siteTitle) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ prompt: newPrompt, web_search: isWebSearchEnabled(), web_builder: isWebBuilderEnabled() })
           });
-          const data = await response.json();
+          const data = await parseApiJson(response);
           if (!response.ok) throw new Error(data.error || '發生未知錯誤');
           respBody.textContent = data.response;
           const oldCard = message.pairedResponse.querySelector('.web-launch-card, .web-preview-container');
@@ -1837,7 +1851,7 @@ async function submitPrompt(prompt) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ prompt, web_search: isWebSearchEnabled(), web_builder: isWebBuilderEnabled() })
     });
-    const data = await response.json();
+    const data = await parseApiJson(response);
     if (!response.ok) throw new Error(data.error || '發生未知錯誤');
     const assistantMessage = addMessage('assistant', data.response, data.site_url, data.site_title);
     userMessage.pairedResponse = assistantMessage;
@@ -5123,7 +5137,7 @@ class WebBuilderController {
           web_builder: true
         })
       });
-      const data = await response.json();
+      const data = await parseApiJson(response);
       if (!response.ok) throw new Error(data.error || '生成失敗');
 
       const html = extractHtmlWebpage(data.response);
@@ -5173,7 +5187,7 @@ class WebBuilderController {
           web_builder: true
         })
       });
-      const data = await response.json();
+      const data = await parseApiJson(response);
       if (!response.ok) throw new Error(data.error || '更新失敗');
 
       const html = extractHtmlWebpage(data.response);

@@ -24,6 +24,6 @@ if not os.path.exists(FRONTEND_STATIC_DIR):
 
 # Google 與 Gemini 模型設定
 GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
-DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
+DEFAULT_MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
 
 SERVER_START_TIME = time.time()

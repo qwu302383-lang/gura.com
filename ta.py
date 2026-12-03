@@ -23,15 +23,13 @@ from datetime import datetime, timedelta
 
 DEFAULT_API_KEY = ""
 API_KEY = os.getenv("GEMINI_API_KEY", "").strip() or DEFAULT_API_KEY
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash").strip()
+MODEL = os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
 
 FALLBACK_MODELS = [
-    "gemini-3.5-flash",
+    "gemini-4-hydrogen",
     "gemini-3.6-flash",
+    "gemini-3.5-flash",
     "gemini-3.1-flash-lite",
-    "gemini-3.8-flash",
-    "gemini-3.7-flash",
-    "gemini-flash-latest",
 ]
 
 
@@ -288,7 +286,7 @@ def generate_chat_reply(prompt, web_search=False, web_builder=False):
                 "請結合上述即時資訊回答使用者，並在回答中提及最新資訊。"
             )
 
-    preferred_model = os.getenv("GEMINI_MODEL", "").strip() or MODEL or "gemini-3.5-flash"
+    preferred_model = os.getenv("GEMINI_MODEL", "").strip() or MODEL or "gemini-4-hydrogen"
     models_to_try = [preferred_model] + [m for m in FALLBACK_MODELS if m != preferred_model]
 
     headers = {
@@ -296,7 +294,7 @@ def generate_chat_reply(prompt, web_search=False, web_builder=False):
         "x-goog-api-key": api_key,
     }
 
-    cur_timeout = 160 if is_web_builder else 60
+    cur_timeout = 100 if is_web_builder else 45
 
     payload = {
         "systemInstruction": {
@@ -320,9 +318,18 @@ def generate_chat_reply(prompt, web_search=False, web_builder=False):
                 candidates = result.get("candidates", [])
                 if candidates and "content" in candidates[0]:
                     parts = candidates[0]["content"].get("parts", [])
-                    if parts and "text" in parts[0]:
+                    answer_parts = [
+                        p["text"] for p in parts
+                        if isinstance(p, dict) and p.get("text") and not p.get("thought")
+                    ]
+                    if not answer_parts:
+                        answer_parts = [
+                            p["text"] for p in parts
+                            if isinstance(p, dict) and p.get("text")
+                        ]
+                    if answer_parts:
                         return {
-                            "response": parts[0]["text"],
+                            "response": "\n".join(answer_parts),
                             "search_sources": search_sources,
                             "phone_action": phone_action,
                             "is_web_builder": is_web_builder,

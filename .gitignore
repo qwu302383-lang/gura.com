@@ -16,3 +16,5 @@ gura_cloud_deploy.zip
 *.mp4
 *.trk
 *.docx
+english_learning_platform/
+*.code-workspace
